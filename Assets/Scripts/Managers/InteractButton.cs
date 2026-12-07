@@ -23,7 +23,7 @@ namespace Managers
         
         public static void Hide()
         {
-            _instance.gameObject.SetActive(false);
+            _instance?.gameObject.SetActive(false);
         }
     }
 }
