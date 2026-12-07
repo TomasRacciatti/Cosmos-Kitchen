@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace Managers
 {
+    [DefaultExecutionOrder(-2)]
     public class GameManager : MonoBehaviour
     {
         public static GameManager Instance { get; private set; }

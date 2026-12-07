@@ -35,7 +35,7 @@ namespace Characters.Player
         private void Awake()
         {
             _playerController = GetComponent<PlayerController>();
-            _interactComponent = GetComponent<InteractComponent>();
+            _interactComponent = GetComponentInChildren<InteractComponent>();
         }
 
         private void Start()

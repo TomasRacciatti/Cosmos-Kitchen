@@ -13,6 +13,7 @@ using UnityEngine;
 
 namespace Characters.Player
 {
+    [DefaultExecutionOrder(-1)]
     [RequireComponent(typeof(CharacterController))]
     [RequireComponent(typeof(PlayerInputs))]
     [RequireComponent(typeof(PlayerView))]
