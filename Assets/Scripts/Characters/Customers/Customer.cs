@@ -54,12 +54,24 @@ namespace Characters.Customers
         {
             animator = GetComponent<Animator>();
             conversation = GetComponent<NPCConversation>();
-            eyeMat = new Material(eyeMat);
-            eyeMesh.material = eyeMat;
-            mouthMat = new Material(mouthMat);
-            mouthMesh.material = mouthMat;
-            iconMat = new Material(iconMat);
-            iconMesh.material = iconMat;
+
+            if (eyeMesh != null && eyeMat != null)
+            {
+                eyeMat = new Material(eyeMat);
+                eyeMesh.material = eyeMat;
+            }
+
+            if (mouthMesh != null && mouthMat != null)
+            {
+                mouthMat = new Material(mouthMat);
+                mouthMesh.material = mouthMat;
+            }
+
+            if (iconMesh != null && iconMat != null)
+            {
+                iconMat = new Material(iconMat);
+                iconMesh.material = iconMat;
+            }
         }
 
         private void Start()
@@ -142,9 +154,14 @@ namespace Characters.Customers
         
         public void SetExpression(int index)
         {
-            eyeMat.SetTexture("_BaseMap", eyeTex[index]);
-            mouthMat.SetTexture("_BaseMap", mouthTex[index]);
-            iconMat.SetTexture("_BaseMap", iconTex[index]);
+            if (eyeMat != null && eyeTex != null && index >= 0 && index < eyeTex.Length)
+                eyeMat.SetTexture("_BaseMap", eyeTex[index]);
+
+            if (mouthMat != null && mouthTex != null && index >= 0 && index < mouthTex.Length)
+                mouthMat.SetTexture("_BaseMap", mouthTex[index]);
+
+            if (iconMat != null && iconTex != null && index >= 0 && index < iconTex.Length)
+                iconMat.SetTexture("_BaseMap", iconTex[index]);
         }
 
         public void SetCriticScore()
