@@ -91,6 +91,7 @@ namespace Stations
             CanvasInstance = ObjectPool.SpawnObject(canvas, transform.position, Quaternion.identity);
             GameManager.Player.SetInputActive(false);
             if (OpensInventory) GameManager.Canvas.InvManager.ForceInventory(true);
+            GameManager.Canvas.SetBookIconVisible(false);
             PlayerInputs.SetCursor(true);
             
             foreach (var inv in GetInventoriesForAcceptance())
@@ -108,6 +109,7 @@ namespace Stations
             ObjectPool.ReturnObjectToPool(CanvasInstance);
             GameManager.Player.SetInputActive(true);
             if (OpensInventory) GameManager.Canvas.InvManager.ForceInventory(false);
+            GameManager.Canvas.SetBookIconVisible(true);
             PlayerInputs.SetCursor(false);
             CanvasInstance = null;
         }

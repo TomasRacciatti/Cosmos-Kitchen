@@ -9,6 +9,7 @@ namespace MiniGames
         {
             GameManager.Player.SetInputActive(false);
             GameManager.Canvas.InvManager.gameObject.SetActive(false);
+            GameManager.Canvas.SetBookIconVisible(false);
             base.StartMinigame();
         }
 
@@ -16,6 +17,7 @@ namespace MiniGames
         {
             GameManager.Player.SetInputActive(true);
             GameManager.Canvas.InvManager.gameObject.SetActive(true);
+            GameManager.Canvas.SetBookIconVisible(true);
             base.ExitMinigame();
         }
 

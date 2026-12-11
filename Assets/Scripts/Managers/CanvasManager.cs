@@ -11,7 +11,9 @@ namespace Managers
         [SerializeField] private InvManager invManager;
         [SerializeField] private BookHandler bookHandler;
         [SerializeField] private MenuManager pauseMenuUI;
-        
+        [SerializeField, Tooltip("HUD shortcut icon for the book (CookBookKey), hidden inside stations and minigames.")]
+        private GameObject bookShortcutIcon;
+
         [Header("Deliever")]
         [SerializeField] private InvSlotUI invSlotUI;
         [SerializeField] private InvSystem invSystem;
@@ -50,6 +52,11 @@ namespace Managers
         public bool ToggleBook()
         {
             return bookHandler.ToggleBook();
+        }
+
+        public void SetBookIconVisible(bool visible)
+        {
+            if (bookShortcutIcon != null) bookShortcutIcon.SetActive(visible);
         }
     }
 }
