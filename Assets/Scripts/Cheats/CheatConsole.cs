@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using Items.Core;
 using Managers;
+using Planets;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -31,6 +33,8 @@ namespace Cheats
         [SerializeField] private bool cheatsEnabled = true;
         [SerializeField] private Key toggleKey = Key.Backquote;
         [SerializeField, Min(10)] private int fontSize = 18;
+        [SerializeField, Tooltip("Used by the recipe cheats to find plates by name.")]
+        private SoPlanetCatalog planets;
 
         private Dictionary<string, Command> _commands;
         private readonly List<string> _log = new();
@@ -54,6 +58,8 @@ namespace Cheats
             {
                 ["help"] = new Command("help", "Lists all commands.", Help),
                 ["set_novas"] = new Command("set_novas <amount>", "Sets how many Golden Novas you have.", SetNovas),
+                ["reveal_recipe"] = new Command("reveal_recipe <plate> [ingredient]", "Adds a recipe to the book, whole or only one ingredient (1, 2, 3).", RevealRecipe),
+                ["hide_recipe"] = new Command("hide_recipe <plate>", "Takes a recipe out of the book.", HideRecipe),
             };
         }
 
@@ -116,6 +122,62 @@ namespace Cheats
             GameManager.Novas.SetDebugNovas(amount);
             return $"Golden Novas: {GameManager.Novas.Novas}";
         }
+
+        private string RevealRecipe(string[] args)
+        {
+            int nameParts = args.Length;
+            int ingredient = 0;
+            if (args.Length > 1 && int.TryParse(args[^1], out ingredient)) nameParts--;
+
+            if (!TryFindPlate(args, nameParts, out var plate, out var error)) return error;
+
+            if (nameParts == args.Length)
+                return GameManager.Recipes.Reveal(plate) ? $"{plate.ItemName} is in the book." : $"{plate.ItemName} was already revealed.";
+
+            if (!plate.HasIngredient(ingredient - 1)) return $"{plate.ItemName} has no ingredient {ingredient}.";
+            return GameManager.Recipes.RevealIngredient(plate, ingredient - 1)
+                ? $"{plate.ItemName}: ingredient {ingredient} revealed."
+                : $"{plate.ItemName}: ingredient {ingredient} was already revealed.";
+        }
+
+        private string HideRecipe(string[] args)
+        {
+            if (!TryFindPlate(args, args.Length, out var plate, out var error)) return error;
+            return GameManager.Recipes.Hide(plate) ? $"{plate.ItemName} is out of the book." : $"{plate.ItemName} was not in the book.";
+        }
+
+        // Plate names may contain spaces, which also separate the arguments, so names are compared without them.
+        private bool TryFindPlate(string[] args, int nameParts, out SoPlate plate, out string error)
+        {
+            plate = null;
+            error = null;
+            if (planets == null) error = "The CheatConsole has no Planet Catalog assigned.";
+            else if (GameManager.Recipes == null) error = "No recipe progress (is there a GameManager?).";
+            if (error != null) return false;
+
+            var wanted = string.Join(string.Empty, args, 0, nameParts);
+            var known = new List<string>();
+            foreach (var planet in planets.Planets)
+            {
+                if (planet == null) continue;
+                foreach (var candidate in planet.Plates)
+                {
+                    if (candidate == null) continue;
+                    if (IsNamed(candidate.name, wanted) || IsNamed(candidate.ItemName, wanted))
+                    {
+                        plate = candidate;
+                        return true;
+                    }
+                    known.Add(candidate.name.Replace(" ", string.Empty));
+                }
+            }
+
+            error = $"Which plate? {string.Join(", ", known)}";
+            return false;
+        }
+
+        private static bool IsNamed(string plateName, string wanted) =>
+            plateName.Replace(" ", string.Empty).Equals(wanted, StringComparison.OrdinalIgnoreCase);
 
         #endregion
 

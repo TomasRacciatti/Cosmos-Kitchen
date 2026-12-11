@@ -13,12 +13,17 @@ namespace Book.Recipes
         [SerializeField] private TMP_Text originLine;
         [SerializeField, Tooltip("Line of the first step. It is copied, next to itself, for the other steps.")]
         private TMP_Text stepLine;
+        [SerializeField, Tooltip("Art that hides this row while its ingredient is not revealed. Must be the last child, so it draws on top.")]
+        private GameObject cover;
 
         private readonly List<TMP_Text> _stepLines = new();
 
-        public void Show(IngredientProcessRecipe ingredient, SoPlanet origin, RecipeTextFormat format)
+        public void Show(IngredientProcessRecipe ingredient, SoPlanet origin, RecipeTextFormat format, bool revealed)
         {
             gameObject.SetActive(true);
+
+            if (cover) cover.SetActive(!revealed);
+            else if (!revealed) Debug.LogWarning("[RecipeIngredientRow] This row should be covered, but it has no Cover.", this);
 
             var visualSet = ingredient.baseItem.VisualSet;
             icon.sprite = visualSet != null ? visualSet.DefaultSprite : null;

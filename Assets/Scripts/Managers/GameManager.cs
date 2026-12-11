@@ -11,6 +11,7 @@ namespace Managers
         public static PlayerController Player { get; private set; }
         public static CanvasManager Canvas { get; private set; }
         public static NovaProgress Novas { get; private set; }
+        public static RecipeProgress Recipes { get; private set; }
         public static ISceneLoader Scenes { get; private set; }
         public static InventoryCarryOver CarriedInventory { get; private set; }
 
@@ -23,6 +24,7 @@ namespace Managers
             }
             Instance = this;
             Novas = new NovaProgress();
+            Recipes = new RecipeProgress();
             CarriedInventory = new InventoryCarryOver();
             Scenes ??= new SceneLoader();
             DontDestroyOnLoad(gameObject);

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Book.Recipes;
+using Interfaces;
+using Managers;
 using UnityEngine;
 
 namespace Book
@@ -17,6 +19,7 @@ namespace Book
         private RectTransform storage;
 
         private readonly List<BookPage> _pages = new();
+        private IRecipeProgress _recipeProgress;
 
         // Null entries are blank pages inserted to put a page on the side it was drawn for.
         public IReadOnlyList<BookPage> Pages => _pages;
@@ -25,10 +28,20 @@ namespace Book
 
         public static PageSide SideOf(int pageIndex) => pageIndex % 2 == 0 ? PageSide.Right : PageSide.Left;
 
-        private void Awake()
+        private void Awake() => storage.gameObject.SetActive(false);
+
+        // Not in Awake: the GameManager may wake up after the book.
+        private void Start()
         {
-            storage.gameObject.SetActive(false);
+            _recipeProgress = GameManager.Recipes;
+            _recipeProgress.Changed += Rebuild;
             Rebuild();
+        }
+
+        // The progress outlives the scene; the book doesn't.
+        private void OnDestroy()
+        {
+            if (_recipeProgress != null) _recipeProgress.Changed -= Rebuild;
         }
 
         public void Park(BookPage page) => page.transform.SetParent(storage, false);
@@ -37,7 +50,7 @@ namespace Book
         {
             _pages.Clear();
             AddAll(handmadePages);
-            if (recipePages) AddAll(recipePages.CreatePages(storage));
+            if (recipePages) AddAll(recipePages.GetPages(_recipeProgress, storage));
             AddAll(closingPages);
 
             Changed?.Invoke();

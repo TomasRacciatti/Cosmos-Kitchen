@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Interfaces;
 using Items.Core;
 using Planets;
 using UnityEngine;
@@ -12,7 +13,9 @@ namespace Book.Recipes
         [SerializeField, Tooltip("Recipe page prefab. One copy is made per recipe.")]
         private RecipePageView pageTemplate;
 
-        public IReadOnlyList<BookPage> CreatePages(RectTransform parent)
+        private readonly Dictionary<SoPlate, RecipePageView> _views = new();
+
+        public IReadOnlyList<BookPage> GetPages(IRecipeProgress progress, RectTransform parentForNewPages)
         {
             var pages = new List<BookPage>();
             var added = new HashSet<SoPlate>();
@@ -22,20 +25,25 @@ namespace Book.Recipes
                 if (planet == null) continue;
                 foreach (var plate in planet.Plates)
                 {
-                    if (plate == null || !plate.IsRecipe || !added.Add(plate)) continue;
-                    pages.Add(CreatePage(plate, parent));
+                    if (plate == null || !plate.IsRecipe || !progress.IsInBook(plate) || !added.Add(plate)) continue;
+
+                    var view = GetView(plate, parentForNewPages);
+                    view.Show(plate, planets, progress);
+                    pages.Add(view.Page);
                 }
             }
 
             return pages;
         }
 
-        private BookPage CreatePage(SoPlate plate, RectTransform parent)
+        private RecipePageView GetView(SoPlate plate, RectTransform parentForNewPages)
         {
-            var view = Instantiate(pageTemplate, parent);
+            if (_views.TryGetValue(plate, out var view)) return view;
+
+            view = Instantiate(pageTemplate, parentForNewPages);
             view.name = $"Recipe {plate.name}";
-            view.Show(plate, planets);
-            return view.GetComponent<BookPage>();
+            _views.Add(plate, view);
+            return view;
         }
     }
 }
