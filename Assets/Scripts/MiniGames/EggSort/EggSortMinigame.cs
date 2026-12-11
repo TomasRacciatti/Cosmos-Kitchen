@@ -89,9 +89,9 @@ namespace MiniGames.EggSort
             }
         }
 
-        public override void ExitMinigame()
+        protected override void OnExitMinigame()
         {
-            base.ExitMinigame();
+            base.OnExitMinigame();
             PlayerInputs.SetCursor(false);
         }
 

@@ -13,12 +13,12 @@ namespace MiniGames
             base.StartMinigame();
         }
 
-        public override void ExitMinigame()
+        protected override void OnExitMinigame()
         {
             GameManager.Player.SetInputActive(true);
             GameManager.Canvas.InvManager.gameObject.SetActive(true);
             GameManager.Canvas.SetBookIconVisible(true);
-            base.ExitMinigame();
+            base.OnExitMinigame();
         }
 
         protected virtual void Update()

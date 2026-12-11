@@ -26,6 +26,7 @@ public class AudioManager : MonoBehaviour
     private Coroutine _currentMusicTransition;
     private float _targetMusicVolume = 1f;
     private AudioClip _targetMusicClip;
+    private AudioClip _levelMusic;
 
     public AudioSource SFXSource => _sfxSource;
     public AudioMixerApplier_SO MixerApplier => applier;
@@ -60,12 +61,14 @@ public class AudioManager : MonoBehaviour
     {
         MusicEvents.OnMusicChangeRequest += HandleMusicChange;
         MusicEvents.OnMusicResumeRequested += HandleMusicResume;
+        MusicEvents.OnLevelMusicSet += HandleLevelMusicSet;
     }
 
     private void OnDisable()
     {
         MusicEvents.OnMusicChangeRequest -= HandleMusicChange;
         MusicEvents.OnMusicResumeRequested -= HandleMusicResume;
+        MusicEvents.OnLevelMusicSet -= HandleLevelMusicSet;
     }
 
     private IEnumerator DelayedApplySavedVolumes()
@@ -128,12 +131,21 @@ public class AudioManager : MonoBehaviour
         PlayMusic(newClip, instant);
     }
 
+    private void HandleLevelMusicSet(AudioClip levelMusic)
+    {
+        _levelMusic = levelMusic;
+        if (levelMusic == null) return;
+
+        levelMusic.LoadAudioData();
+        if (_targetMusicClip == null)
+            PlayMusic(levelMusic);
+    }
+
     private void HandleMusicResume()
     {
         if (_musicStack.Count == 0)
         {
-            //Debug.LogWarning("No previous music to resume.");
-            MusicEvents.RequestMusicChange(MusicEvents.MusicType.Eorth);
+            if (_levelMusic != null) PlayMusic(_levelMusic);
             return;
         }
         
@@ -145,8 +157,6 @@ public class AudioManager : MonoBehaviour
     {
         switch (musicType)
         {
-            case MusicEvents.MusicType.Eorth:
-                return musicBank.EorthMusic;
             case MusicEvents.MusicType.Pause:
                 return musicBank.PauseMusic;
             case MusicEvents.MusicType.Kitchen:
@@ -217,7 +227,6 @@ public class AudioManager : MonoBehaviour
         if (musicBank == null)
             return;
 
-        if (musicBank.EorthMusic != null) musicBank.EorthMusic.LoadAudioData();
         if (musicBank.KitchenMusic != null) musicBank.KitchenMusic.LoadAudioData();
         if (musicBank.PauseMusic != null) musicBank.PauseMusic.LoadAudioData();
 

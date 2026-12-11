@@ -37,8 +37,11 @@ namespace MiniGames
         
         protected float ProgressDifficulty => difficulty + scaleDifficulty * (4 * ProgressActions) * (2 * ProgressLives + 1);
 
+        private bool _isRunning;
+
         public virtual void StartMinigame()
         {
+            _isRunning = true;
             AudioManager.instance.PlaySFX(startSound);
             MusicEvents.RequestMusicChange(MusicEvents.MusicType.Minigame);
             CurrentLives = totalLives;
@@ -47,10 +50,17 @@ namespace MiniGames
             SetLives();
         }
         
-        public virtual void ExitMinigame()
+        // Win/Lose listeners (MinigameTrigger) already exit the minigame before the caller's own ExitMinigame runs;
+        // a second music resume would pop one theme too many.
+        public void ExitMinigame()
         {
+            if (!_isRunning) return;
+            _isRunning = false;
+            OnExitMinigame();
             MusicEvents.RequestMusicResume();
         }
+
+        protected virtual void OnExitMinigame() { }
         
         protected void EvaluateAction()
         {

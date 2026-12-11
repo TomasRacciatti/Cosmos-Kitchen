@@ -1,15 +1,15 @@
-using System;
 using UnityEngine;
 
 namespace Audio.Music
 {
     public class LevelMusicInitializaer : MonoBehaviour
     {
-        [SerializeField] private MusicEvents.MusicType levelMusic = MusicEvents.MusicType.Eorth;
+        [SerializeField, Tooltip("This planet's theme: plays on load and is what the music falls back to when there's nothing left to resume (leaving the kitchen, a minigame, the pause menu...).")]
+        private AudioClip levelTheme;
 
         private void Start()
         {
-            MusicEvents.RequestMusicChange(levelMusic);
+            MusicEvents.SetLevelMusic(levelTheme);
         }
     }
 }
