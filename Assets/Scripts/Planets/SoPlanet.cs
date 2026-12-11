@@ -26,6 +26,8 @@ namespace Planets
         [Header("Contents")]
         [SerializeField] private SoItem[] ingredients;
         [SerializeField] private ClientSO[] clients;
+        [SerializeField, Tooltip("Recipes of this planet, in the order they appear in the recipe book.")]
+        private SoPlate[] plates;
 
         public string DisplayName => displayName;
         public Sprite Icon => icon;
@@ -34,6 +36,7 @@ namespace Planets
         public int RequiredNovas => requiredNovas;
         public IReadOnlyList<SoItem> Ingredients => ingredients;
         public IReadOnlyList<ClientSO> Clients => clients;
+        public IReadOnlyList<SoPlate> Plates => plates;
 
         public int MissingNovas(INovaProgress progress) => Mathf.Max(0, requiredNovas - progress.Novas);
 

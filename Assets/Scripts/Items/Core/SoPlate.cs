@@ -11,5 +11,16 @@ namespace Items.Core
         [Header("Required Ingredients")]
         [SerializeField] private IngredientProcessRecipe[] ingredientProcess = new IngredientProcessRecipe[3];
         public IngredientProcessRecipe[] IngredientsProcess => ingredientProcess;
+
+        // The garbage plate is an SoPlate with every ingredient slot empty.
+        public bool IsRecipe
+        {
+            get
+            {
+                foreach (var ingredient in ingredientProcess)
+                    if (ingredient != null && ingredient.baseItem != null) return true;
+                return false;
+            }
+        }
     }
 }

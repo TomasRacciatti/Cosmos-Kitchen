@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Book.Recipes;
 using UnityEngine;
 
 namespace Book
@@ -8,6 +9,10 @@ namespace Book
     {
         [SerializeField, Tooltip("Hand-made pages in reading order. The first one is shown on the right page when the book opens.")]
         private BookPage[] handmadePages;
+        [SerializeField, Tooltip("Makes the recipe pages, placed after the hand-made ones.")]
+        private RecipePageFactory recipePages;
+        [SerializeField, Tooltip("Optional hand-made pages placed after the recipes.")]
+        private BookPage[] closingPages;
         [SerializeField, Tooltip("Container holding the pages that are not shown. It is turned off on play.")]
         private RectTransform storage;
 
@@ -31,10 +36,17 @@ namespace Book
         private void Rebuild()
         {
             _pages.Clear();
-            foreach (var page in handmadePages)
-                Add(page);
+            AddAll(handmadePages);
+            if (recipePages) AddAll(recipePages.CreatePages(storage));
+            AddAll(closingPages);
 
             Changed?.Invoke();
+        }
+
+        private void AddAll(IReadOnlyList<BookPage> pages)
+        {
+            for (int i = 0; i < pages.Count; i++)
+                Add(pages[i]);
         }
 
         private void Add(BookPage page)
