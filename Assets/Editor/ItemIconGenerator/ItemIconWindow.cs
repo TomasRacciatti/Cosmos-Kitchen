@@ -16,6 +16,7 @@ namespace EditorTools.ItemIcons
         private const int PreviewSupersampling = 2;
         private const int ThumbnailSize = 128;
         private const float ListWidth = 210f;
+        private const float PreviewColumnWidth = PreviewSize + 24f;
         private const float DragDegreesPerPixel = 0.5f;
 
         private static readonly int[] OutputSizes = { 128, 256, 512, 1024, 2048 };
@@ -52,6 +53,7 @@ namespace EditorTools.ItemIcons
         private string _renderWarning;
         private Vector2 _listScroll;
         private Vector2 _contentScroll;
+        private Vector2 _previewScroll;
         private GUIStyle _listItemStyle;
         private GUIStyle _headerStyle;
 
@@ -60,7 +62,7 @@ namespace EditorTools.ItemIcons
 
         private void OnEnable()
         {
-            minSize = new Vector2(720f, 520f);
+            minSize = new Vector2(860f, 520f);
             if (EditorPrefs.HasKey(SettingsPrefsKey))
                 JsonUtility.FromJsonOverwrite(EditorPrefs.GetString(SettingsPrefsKey), settings);
             outputFolder = EditorPrefs.GetString(FolderPrefsKey, outputFolder);
@@ -112,14 +114,26 @@ namespace EditorTools.ItemIcons
                 {
                     _contentScroll = EditorGUILayout.BeginScrollView(_contentScroll);
                     DrawSource();
-                    DrawPreview();
                     DrawShot();
                     DrawLook();
                     DrawOutput();
                     DrawTarget();
-                    DrawSave();
                     EditorGUILayout.EndScrollView();
                 }
+                DrawPreviewColumn();
+            }
+        }
+
+        // Kept out of the settings scroll view so the preview stays visible while tweaking.
+        private void DrawPreviewColumn()
+        {
+            using (new EditorGUILayout.VerticalScope(GUILayout.Width(PreviewColumnWidth)))
+            {
+                _previewScroll = EditorGUILayout.BeginScrollView(_previewScroll);
+                EditorGUILayout.LabelField(selectedItem != null ? selectedItem.name : modelOverride != null ? modelOverride.name : "Pick an item", _headerStyle);
+                DrawPreview();
+                DrawSave();
+                EditorGUILayout.EndScrollView();
             }
         }
 
@@ -144,8 +158,7 @@ namespace EditorTools.ItemIcons
 
         private void DrawSource()
         {
-            EditorGUILayout.LabelField(selectedItem != null ? selectedItem.name : modelOverride != null ? modelOverride.name : "Pick an item", _headerStyle);
-
+            EditorGUILayout.LabelField("Source", EditorStyles.boldLabel);
             EditorGUI.BeginChangeCheck();
             var item = (SoItem)EditorGUILayout.ObjectField("Item", selectedItem, typeof(SoItem), false);
             if (EditorGUI.EndChangeCheck()) SelectItem(item);
@@ -163,30 +176,23 @@ namespace EditorTools.ItemIcons
 
         private void DrawPreview()
         {
-            EditorGUILayout.Space();
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                Rect rect = GUILayoutUtility.GetRect(PreviewSize, PreviewSize, GUILayout.Width(PreviewSize), GUILayout.Height(PreviewSize));
-                DrawBackground(rect);
-                if (_preview != null) GUI.DrawTexture(rect, _preview, ScaleMode.ScaleToFit, true);
-                HandlePreviewDrag(rect);
+            Rect rect = GUILayoutUtility.GetRect(PreviewSize, PreviewSize, GUILayout.Width(PreviewSize), GUILayout.Height(PreviewSize));
+            DrawBackground(rect);
+            if (_preview != null) GUI.DrawTexture(rect, _preview, ScaleMode.ScaleToFit, true);
+            HandlePreviewDrag(rect);
 
-                EditorGUILayout.Space(8f, false);
-                using (new EditorGUILayout.VerticalScope())
-                {
-                    if (_slots != null)
-                    {
-                        EditorGUILayout.LabelField("Currently in slot", EditorStyles.miniLabel);
-                        Rect thumbnail = GUILayoutUtility.GetRect(ThumbnailSize, ThumbnailSize, GUILayout.Width(ThumbnailSize), GUILayout.Height(ThumbnailSize));
-                        DrawBackground(thumbnail);
-                        DrawSprite(thumbnail, _slots.GetSprite(slot, doneness));
-                    }
-                    lightBackground = EditorGUILayout.ToggleLeft("Light background", lightBackground);
-                    EditorGUILayout.LabelField("Drag the preview to rotate.", EditorStyles.miniLabel);
-                }
-            }
-
+            EditorGUILayout.LabelField("Drag the preview to rotate.", EditorStyles.miniLabel);
+            lightBackground = EditorGUILayout.ToggleLeft("Light background", lightBackground);
             if (!string.IsNullOrEmpty(_renderWarning)) EditorGUILayout.HelpBox(_renderWarning, MessageType.Warning);
+
+            if (_slots == null) return;
+            EditorGUILayout.Space();
+            string slotLabel = _slotLabels[Mathf.Clamp(slot, 0, _slotLabels.Length - 1)];
+            string donenessLabel = VisualSetSlots.IsDefault(slot) ? string.Empty : $", {VisualSetSlots.DonenessLabels[Mathf.Clamp(doneness, 0, VisualSetSlots.DonenessCount - 1)]}";
+            EditorGUILayout.LabelField($"Currently in {slotLabel}{donenessLabel}", EditorStyles.miniLabel);
+            Rect thumbnail = GUILayoutUtility.GetRect(ThumbnailSize, ThumbnailSize, GUILayout.Width(ThumbnailSize), GUILayout.Height(ThumbnailSize));
+            DrawBackground(thumbnail);
+            DrawSprite(thumbnail, _slots.GetSprite(slot, doneness));
         }
 
         private void DrawShot()
