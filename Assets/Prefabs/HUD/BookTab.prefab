@@ -37,7 +37,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: -35}
-  m_SizeDelta: {x: 140, y: 140}
+  m_SizeDelta: {x: 140, y: 100}
   m_Pivot: {x: 0.5, y: 0}
 --- !u!222 &4509937795333829912
 CanvasRenderer:
@@ -109,7 +109,7 @@ MonoBehaviour:
   label: {fileID: 5392387932401837029}
   minWidth: 110
   labelPadding: 30
-  raiseHeight: 70
+  raiseHeight: 50
   hoverScale: 1
   smoothing: 14
 --- !u!1 &2560931888687244679
@@ -222,8 +222,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 35}
-  m_SizeDelta: {x: 0, y: -70}
+  m_AnchoredPosition: {x: 0, y: 27.5}
+  m_SizeDelta: {x: 0, y: -55}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &4327043914036779903
 CanvasRenderer:

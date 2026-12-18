@@ -26,7 +26,7 @@ namespace Book.Tabs
 
         [Header("Hover")]
         [SerializeField, Tooltip("How far the tab slides up on hover: the height of the part hidden behind the page, so the raised tab still touches the page.")]
-        private float raiseHeight = 70f;
+        private float raiseHeight = 50f;
         [SerializeField, Min(1f), Tooltip("Optional growth on hover, from the tab's bottom.")]
         private float hoverScale = 1f;
         [SerializeField, Min(0.01f), Tooltip("How quickly the tab rises and moves between sides (higher = snappier).")]
