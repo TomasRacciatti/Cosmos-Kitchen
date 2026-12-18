@@ -6,9 +6,10 @@ using UnityEngine.UI;
 
 namespace Book.Tabs
 {
-    // The tab sits behind the page with its lower part hidden; on hover the whole tab slides up until it is
-    // fully visible. The visible art is the hover area: the raised tab covers everything the resting tab
-    // showed, so rising never moves it out from under the mouse.
+    // The tab sits behind the page with its lower part hidden; on hover the whole tab slides up until its
+    // bottom meets the page top (y = 0 of the parent, the tab strip), so it shows in full with no gap, whatever
+    // its own offset. The visible art is the hover area: the raised tab covers everything the resting tab
+    // showed, so rising never moves it out from under the mouse. Its size is the prefab's: art is never stretched.
     [RequireComponent(typeof(RectTransform))]
     public class BookTab : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     {
@@ -17,16 +18,10 @@ namespace Book.Tabs
         private RectTransform visual;
         [SerializeField, Tooltip("Greyscale tab art, tinted with the section's tab colour (white parts take the colour as is). Keep Raycast Target on: it is the hover and click area.")]
         private Graphic background;
-        [SerializeField] private TMP_Text label;
-
-        [Header("Size")]
-        [SerializeField, Min(0f)] private float minWidth = 110f;
-        [SerializeField, Min(0f), Tooltip("Added to the label width.")]
-        private float labelPadding = 30f;
+        [SerializeField, Tooltip("Turn on Auto Size so long titles shrink to fit the tab.")]
+        private TMP_Text label;
 
         [Header("Hover")]
-        [SerializeField, Tooltip("How far the tab slides up on hover: the height of the part hidden behind the page, so the raised tab still touches the page.")]
-        private float raiseHeight = 50f;
         [SerializeField, Min(1f), Tooltip("Optional growth on hover, from the tab's bottom.")]
         private float hoverScale = 1f;
         [SerializeField, Min(0.01f), Tooltip("How quickly the tab rises and moves between sides (higher = snappier).")]
@@ -46,6 +41,7 @@ namespace Book.Tabs
         // Tabs may be made while the book is inactive, before Awake runs: cache lazily.
         private RectTransform Rect => _rect ? _rect : _rect = (RectTransform)transform;
         public float Width => Rect.rect.width;
+        private float HiddenHeight => Mathf.Max(0f, Rect.rect.height * Rect.pivot.y - _targetPosition.y);
 
         private void Awake()
         {
@@ -71,8 +67,6 @@ namespace Book.Tabs
             gameObject.SetActive(true);
             label.text = title;
             background.color = color;
-            float width = Mathf.Max(minWidth, label.GetPreferredValues(title).x + labelPadding);
-            Rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
         }
 
         public void Hide() => gameObject.SetActive(false);
@@ -147,7 +141,7 @@ namespace Book.Tabs
 
         private void ApplyLift()
         {
-            visual.anchoredPosition = _visualRest + Vector2.up * (raiseHeight * _lift);
+            visual.anchoredPosition = _visualRest + Vector2.up * (HiddenHeight * _lift);
             visual.localScale = Vector3.one * Mathf.LerpUnclamped(1f, hoverScale, _lift);
         }
     }

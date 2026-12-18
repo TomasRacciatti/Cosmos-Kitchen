@@ -37,6 +37,7 @@ namespace Book.Tabs
 
         private readonly List<BookTab> _tabs = new();
         private readonly List<int> _firstPages = new();
+        private readonly List<float> _offsets = new();
         private readonly List<Vector3> _targets = new();
         private readonly List<int> _sideTabs = new();
         private readonly List<float> _sideWidths = new();
@@ -67,12 +68,14 @@ namespace Book.Tabs
             EndRides();
             var sections = content.Sections;
             _firstPages.Clear();
+            _offsets.Clear();
 
             for (int i = 0; i < sections.Count; i++)
             {
                 if (i == _tabs.Count) _tabs.Add(CreateTab(i));
                 _tabs[i].Show(sections[i].Title, sections[i].TabColor);
                 _firstPages.Add(sections[i].FirstPage);
+                _offsets.Add(sections[i].TabOffset);
             }
 
             for (int i = sections.Count; i < _tabs.Count; i++)
@@ -174,7 +177,7 @@ namespace Book.Tabs
             for (int i = 0; i < _sideTabs.Count; i++)
             {
                 int tab = _sideTabs[i];
-                _targets[tab] = _tabs[tab].PositionFor(areaOrigin + new Vector2(_sideLefts[i], 0f));
+                _targets[tab] = _tabs[tab].PositionFor(areaOrigin + new Vector2(_sideLefts[i], _offsets[tab]));
             }
         }
 

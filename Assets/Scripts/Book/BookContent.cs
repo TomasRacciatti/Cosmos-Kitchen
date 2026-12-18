@@ -15,6 +15,8 @@ namespace Book
         private string handmadeTitle = "Instructions";
         [SerializeField, Tooltip("Tint of the hand-made pages' tab. Recipe tabs use their planet's Book Tab Color.")]
         private Color handmadeTabColor = new(1f, 0.85f, 0.45f);
+        [SerializeField, Range(-10f, 10f), Tooltip("Small fixed up (+) or down (-) nudge of the hand-made pages' tab. Recipe tabs use their planet's Book Tab Offset.")]
+        private float handmadeTabOffset;
         [SerializeField, Tooltip("Makes the recipe pages, placed after the hand-made ones.")]
         private RecipePageFactory recipePages;
         [SerializeField, Tooltip("Optional hand-made pages placed after the recipes.")]
@@ -57,16 +59,16 @@ namespace Book
             _pages.Clear();
             _sections.Clear();
 
-            AddSection(handmadeTitle, handmadeTabColor, handmadePages);
+            AddSection(handmadeTitle, handmadeTabColor, handmadeTabOffset, handmadePages);
             if (recipePages)
                 foreach (var chapter in recipePages.GetChapters(_recipeProgress, storage))
-                    AddSection(chapter.Planet.DisplayName, chapter.Planet.BookTabColor, chapter.Pages);
+                    AddSection(chapter.Planet.DisplayName, chapter.Planet.BookTabColor, chapter.Planet.BookTabOffset, chapter.Pages);
             AddAll(closingPages);
 
             Changed?.Invoke();
         }
 
-        private void AddSection(string title, Color tabColor, IReadOnlyList<BookPage> pages)
+        private void AddSection(string title, Color tabColor, float tabOffset, IReadOnlyList<BookPage> pages)
         {
             int firstPage = -1;
             for (int i = 0; i < pages.Count; i++)
@@ -76,7 +78,7 @@ namespace Book
                 if (firstPage < 0) firstPage = _pages.Count - 1;
             }
 
-            if (firstPage >= 0) _sections.Add(new BookSection(title, tabColor, firstPage));
+            if (firstPage >= 0) _sections.Add(new BookSection(title, tabColor, tabOffset, firstPage));
         }
 
         private void AddAll(IReadOnlyList<BookPage> pages)
