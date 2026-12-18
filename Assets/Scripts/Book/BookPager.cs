@@ -47,7 +47,12 @@ namespace Book
         public int TargetSpread => _targetSpread;
         private int LastSpread => content.Pages.Count / 2;
 
-        public event Action<int> TargetSpreadChanged;
+        // (from spread, to spread)
+        public event Action<int, int> FlipStarted;
+        // Leaf angle in degrees: 0 = over the right page, 180 = over the left page.
+        public event Action<float> LeafAngleChanged;
+        // Raised whenever a spread is shown at rest: at the end of every turn and on instant jumps.
+        public event Action<int> SpreadShown;
 
         private static int LeftPageOf(int spread) => spread * 2 - 1;
         private static int RightPageOf(int spread) => spread * 2;
@@ -119,7 +124,7 @@ namespace Book
 
         private IEnumerator Flip(int toSpread)
         {
-            SetTargetSpread(toSpread);
+            _targetSpread = toSpread;
             int fromSpread = _spread;
             bool forward = toSpread > fromSpread;
 
@@ -132,6 +137,7 @@ namespace Book
 
             float startAngle = forward ? 0f : 180f;
             float endAngle = forward ? 180f : 0f;
+            FlipStarted?.Invoke(fromSpread, toSpread);
             SetLeafAngle(startAngle);
             flipPage.gameObject.SetActive(true);
             PlayFlipSfx();
@@ -158,17 +164,11 @@ namespace Book
         {
             _flipInterrupted = false;
             _spread = spread;
-            SetTargetSpread(spread);
+            _targetSpread = spread;
             ShowSides(LeftPageOf(spread), RightPageOf(spread), -1, -1);
             flipPage.gameObject.SetActive(false);
             UpdateButtons();
-        }
-
-        private void SetTargetSpread(int spread)
-        {
-            if (_targetSpread == spread) return;
-            _targetSpread = spread;
-            TargetSpreadChanged?.Invoke(spread);
+            SpreadShown?.Invoke(spread);
         }
 
         private void ShowSides(int left, int right, int front, int back)
@@ -217,6 +217,7 @@ namespace Book
             bool backTowardViewer = angle > 90f;
             pageFront.SetFacingViewer(!backTowardViewer);
             pageBack.SetFacingViewer(backTowardViewer);
+            LeafAngleChanged?.Invoke(angle);
         }
 
         private void UpdateButtons()

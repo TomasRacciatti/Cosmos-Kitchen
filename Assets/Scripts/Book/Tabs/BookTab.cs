@@ -63,6 +63,7 @@ namespace Book.Tabs
             _placed = false;
             _animating = false;
             ApplyLift();
+            EndRide();
         }
 
         public void Show(string title, Color color)
@@ -76,11 +77,19 @@ namespace Book.Tabs
 
         public void Hide() => gameObject.SetActive(false);
 
-        public void MoveTo(Vector2 bottomLeft)
+        public Vector3 RestPosition => _targetPosition;
+
+        public Vector3 PositionFor(Vector2 bottomLeft)
         {
             var size = Rect.rect.size;
             var pivot = Rect.pivot;
-            _targetPosition = new Vector3(bottomLeft.x + size.x * pivot.x, bottomLeft.y + size.y * pivot.y, 0f);
+            return new Vector3(bottomLeft.x + size.x * pivot.x, bottomLeft.y + size.y * pivot.y, 0f);
+        }
+
+        // Slides there, or snaps if the tab was just shown.
+        public void MoveTo(Vector3 position)
+        {
+            _targetPosition = position;
 
             if (_placed)
             {
@@ -88,9 +97,20 @@ namespace Book.Tabs
                 return;
             }
 
-            Rect.localPosition = _targetPosition;
+            Rect.localPosition = position;
             _placed = true;
         }
+
+        // Follows a turning page: placed directly each frame, squeezed like the page seen edge-on.
+        public void Ride(Vector3 position, float widthScale)
+        {
+            _targetPosition = position;
+            _placed = true;
+            Rect.localPosition = position;
+            Rect.localScale = new Vector3(widthScale, 1f, 1f);
+        }
+
+        public void EndRide() => Rect.localScale = Vector3.one;
 
         public void OnPointerEnter(PointerEventData eventData) => SetHovered(true);
 

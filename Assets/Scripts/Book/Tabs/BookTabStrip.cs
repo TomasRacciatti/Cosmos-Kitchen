@@ -3,43 +3,68 @@ using UnityEngine;
 
 namespace Book.Tabs
 {
+    // Lives on an object centred on the book's spine, so a tab riding the turning page can be mirrored
+    // around x = 0. Give it a RectMask2D covering only the space above the page top: the tabs' lower part
+    // is clipped there and can't be hovered, whatever is (or isn't) drawn in front of it.
     public class BookTabStrip : MonoBehaviour
     {
+        private readonly struct Ride
+        {
+            public readonly BookTab Tab;
+            public readonly Vector3 Right;
+            public readonly Vector3 Left;
+
+            public Ride(BookTab tab, Vector3 right, Vector3 left)
+            {
+                Tab = tab;
+                Right = right;
+                Left = left;
+            }
+        }
+
         [SerializeField] private BookContent content;
         [SerializeField] private BookPager pager;
         [SerializeField, Tooltip("Tab prefab. One copy is made per section.")]
         private BookTab tabTemplate;
 
         [Header("Layout")]
-        [SerializeField, Tooltip("Where the tabs of sections still ahead sit, left to right from its left edge, bottoms on its bottom edge (below the page top, so the page hides their lower part). Must be a direct child of this object.")]
+        [SerializeField, Tooltip("Where the tabs of sections still ahead sit, spread evenly across its width, bottoms on its bottom edge (below the page top, so their lower part is hidden). Must be a direct child of this object.")]
         private RectTransform rightArea;
         [SerializeField, Tooltip("Where the tabs of sections already passed sit. Must be a direct child of this object.")]
         private RectTransform leftArea;
-        [SerializeField, Tooltip("Gap between tabs (negative overlaps them). Tabs overlap further when they don't fit their area.")]
+        [SerializeField, Tooltip("Smallest gap between tabs. When even that doesn't fit, they overlap.")]
         private float spacing = 8f;
 
         private readonly List<BookTab> _tabs = new();
         private readonly List<int> _firstPages = new();
-        private readonly List<BookTab> _sideTabs = new();
+        private readonly List<Vector3> _targets = new();
+        private readonly List<int> _sideTabs = new();
         private readonly List<float> _sideWidths = new();
         private readonly List<float> _sideLefts = new();
+        private readonly List<Ride> _rides = new();
         private int _shownCount;
         private BookTab _hoveredTab;
 
         private void Awake()
         {
             content.Changed += Rebuild;
-            pager.TargetSpreadChanged += OnTargetSpreadChanged;
+            pager.FlipStarted += OnFlipStarted;
+            pager.LeafAngleChanged += OnLeafAngleChanged;
+            pager.SpreadShown += OnSpreadShown;
         }
 
         private void OnDestroy()
         {
             if (content) content.Changed -= Rebuild;
-            if (pager) pager.TargetSpreadChanged -= OnTargetSpreadChanged;
+            if (!pager) return;
+            pager.FlipStarted -= OnFlipStarted;
+            pager.LeafAngleChanged -= OnLeafAngleChanged;
+            pager.SpreadShown -= OnSpreadShown;
         }
 
         private void Rebuild()
         {
+            EndRides();
             var sections = content.Sections;
             _firstPages.Clear();
 
@@ -55,7 +80,7 @@ namespace Book.Tabs
 
             _shownCount = sections.Count;
             RestoreOrder();
-            Layout();
+            MoveAll(pager.TargetSpread);
         }
 
         private BookTab CreateTab(int index)
@@ -67,24 +92,79 @@ namespace Book.Tabs
             return tab;
         }
 
-        // Tabs start sliding to their side as soon as a page turn starts, so they arrive about when it lands.
-        private void OnTargetSpreadChanged(int spread) => Layout();
-
-        private void Layout()
+        // Tabs whose section is on the turning leaf ride it to the other side; the rest slide to their new spots.
+        private void OnFlipStarted(int fromSpread, int toSpread)
         {
-            int spread = pager.TargetSpread;
-            Arrange(rightArea, spread, onLeft: false);
-            Arrange(leftArea, spread, onLeft: true);
+            EndRides();
+            ComputeTargets(toSpread);
+            bool forward = toSpread > fromSpread;
+
+            for (int i = 0; i < _shownCount; i++)
+            {
+                var tab = _tabs[i];
+                bool wasOnLeft = BookTabLayout.IsOnLeft(_firstPages[i], fromSpread);
+                if (wasOnLeft == BookTabLayout.IsOnLeft(_firstPages[i], toSpread))
+                {
+                    tab.MoveTo(_targets[i]);
+                    continue;
+                }
+
+                var current = tab.RestPosition;
+                _rides.Add(forward ? new Ride(tab, current, _targets[i]) : new Ride(tab, _targets[i], current));
+            }
         }
 
-        private void Arrange(RectTransform area, int spread, bool onLeft)
+        private void OnLeafAngleChanged(float angle)
+        {
+            if (_rides.Count == 0) return;
+
+            float widthScale = BookTabLayout.RideWidthScale(angle);
+            float progress = BookTabLayout.RideProgress(angle);
+            foreach (var ride in _rides)
+            {
+                var position = new Vector3(
+                    BookTabLayout.RideX(ride.Right.x, ride.Left.x, angle),
+                    Mathf.Lerp(ride.Right.y, ride.Left.y, progress));
+                ride.Tab.Ride(position, widthScale);
+            }
+        }
+
+        private void OnSpreadShown(int spread)
+        {
+            EndRides();
+            MoveAll(spread);
+        }
+
+        private void EndRides()
+        {
+            foreach (var ride in _rides) ride.Tab.EndRide();
+            _rides.Clear();
+        }
+
+        private void MoveAll(int spread)
+        {
+            ComputeTargets(spread);
+            for (int i = 0; i < _shownCount; i++)
+                _tabs[i].MoveTo(_targets[i]);
+        }
+
+        private void ComputeTargets(int spread)
+        {
+            _targets.Clear();
+            for (int i = 0; i < _shownCount; i++) _targets.Add(Vector3.zero);
+
+            ArrangeSide(rightArea, spread, onLeft: false);
+            ArrangeSide(leftArea, spread, onLeft: true);
+        }
+
+        private void ArrangeSide(RectTransform area, int spread, bool onLeft)
         {
             _sideTabs.Clear();
             _sideWidths.Clear();
             for (int i = 0; i < _shownCount; i++)
             {
                 if (BookTabLayout.IsOnLeft(_firstPages[i], spread) != onLeft) continue;
-                _sideTabs.Add(_tabs[i]);
+                _sideTabs.Add(i);
                 _sideWidths.Add(_tabs[i].Width);
             }
 
@@ -92,7 +172,10 @@ namespace Book.Tabs
 
             var areaOrigin = (Vector2)area.localPosition + area.rect.min;
             for (int i = 0; i < _sideTabs.Count; i++)
-                _sideTabs[i].MoveTo(areaOrigin + new Vector2(_sideLefts[i], 0f));
+            {
+                int tab = _sideTabs[i];
+                _targets[tab] = _tabs[tab].PositionFor(areaOrigin + new Vector2(_sideLefts[i], 0f));
+            }
         }
 
         // The new tab's enter may arrive before the old tab's exit, so only the current one counts.
