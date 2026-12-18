@@ -13,6 +13,8 @@ namespace Planets
         [SerializeField] private string displayName;
         [SerializeField] private Sprite icon;
         [SerializeField, TextArea(2, 5)] private string description;
+        [SerializeField, Tooltip("Tint of this planet's tab in the recipe book (the tab art is greyscale).")]
+        private Color bookTabColor = Color.white;
 
         [Header("Travel")]
 #if UNITY_EDITOR
@@ -32,6 +34,7 @@ namespace Planets
         public string DisplayName => displayName;
         public Sprite Icon => icon;
         public string Description => description;
+        public Color BookTabColor => bookTabColor;
         public string SceneName => sceneName;
         public int RequiredNovas => requiredNovas;
         public IReadOnlyList<SoItem> Ingredients => ingredients;

@@ -11,6 +11,10 @@ namespace Book
     {
         [SerializeField, Tooltip("Hand-made pages in reading order. The first one is shown on the right page when the book opens.")]
         private BookPage[] handmadePages;
+        [SerializeField, Tooltip("Tab title of the hand-made pages. Recipe tabs use their planet's name.")]
+        private string handmadeTitle = "Instructions";
+        [SerializeField, Tooltip("Tint of the hand-made pages' tab. Recipe tabs use their planet's Book Tab Color.")]
+        private Color handmadeTabColor = new(1f, 0.85f, 0.45f);
         [SerializeField, Tooltip("Makes the recipe pages, placed after the hand-made ones.")]
         private RecipePageFactory recipePages;
         [SerializeField, Tooltip("Optional hand-made pages placed after the recipes.")]
@@ -19,10 +23,12 @@ namespace Book
         private RectTransform storage;
 
         private readonly List<BookPage> _pages = new();
+        private readonly List<BookSection> _sections = new();
         private IRecipeProgress _recipeProgress;
 
         // Null entries are blank pages inserted to put a page on the side it was drawn for.
         public IReadOnlyList<BookPage> Pages => _pages;
+        public IReadOnlyList<BookSection> Sections => _sections;
 
         public event Action Changed;
 
@@ -49,11 +55,28 @@ namespace Book
         private void Rebuild()
         {
             _pages.Clear();
-            AddAll(handmadePages);
-            if (recipePages) AddAll(recipePages.GetPages(_recipeProgress, storage));
+            _sections.Clear();
+
+            AddSection(handmadeTitle, handmadeTabColor, handmadePages);
+            if (recipePages)
+                foreach (var chapter in recipePages.GetChapters(_recipeProgress, storage))
+                    AddSection(chapter.Planet.DisplayName, chapter.Planet.BookTabColor, chapter.Pages);
             AddAll(closingPages);
 
             Changed?.Invoke();
+        }
+
+        private void AddSection(string title, Color tabColor, IReadOnlyList<BookPage> pages)
+        {
+            int firstPage = -1;
+            for (int i = 0; i < pages.Count; i++)
+            {
+                if (pages[i] == null) continue;
+                Add(pages[i]);
+                if (firstPage < 0) firstPage = _pages.Count - 1;
+            }
+
+            if (firstPage >= 0) _sections.Add(new BookSection(title, tabColor, firstPage));
         }
 
         private void AddAll(IReadOnlyList<BookPage> pages)

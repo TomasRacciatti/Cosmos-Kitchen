@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using Audio;
 using UnityEngine;
@@ -42,7 +43,11 @@ namespace Book
         private bool _flipInterrupted;
 
         public bool IsFlipping => _flip != null;
+        // The spread being turned to while a page turns, the spread shown otherwise.
+        public int TargetSpread => _targetSpread;
         private int LastSpread => content.Pages.Count / 2;
+
+        public event Action<int> TargetSpreadChanged;
 
         private static int LeftPageOf(int spread) => spread * 2 - 1;
         private static int RightPageOf(int spread) => spread * 2;
@@ -92,6 +97,14 @@ namespace Book
             _flip = StartCoroutine(Flip(_spread - 1));
         }
 
+        // One page turn straight to the spread showing that page, however far it is.
+        public void FlipToPage(int pageIndex)
+        {
+            if (IsFlipping || !IsInBook(pageIndex)) return;
+            int spread = SpreadOf(pageIndex);
+            if (spread != _spread) _flip = StartCoroutine(Flip(spread));
+        }
+
         public void ShowPage(int pageIndex)
         {
             if (IsFlipping) StopFlip();
@@ -106,7 +119,7 @@ namespace Book
 
         private IEnumerator Flip(int toSpread)
         {
-            _targetSpread = toSpread;
+            SetTargetSpread(toSpread);
             int fromSpread = _spread;
             bool forward = toSpread > fromSpread;
 
@@ -145,10 +158,17 @@ namespace Book
         {
             _flipInterrupted = false;
             _spread = spread;
-            _targetSpread = spread;
+            SetTargetSpread(spread);
             ShowSides(LeftPageOf(spread), RightPageOf(spread), -1, -1);
             flipPage.gameObject.SetActive(false);
             UpdateButtons();
+        }
+
+        private void SetTargetSpread(int spread)
+        {
+            if (_targetSpread == spread) return;
+            _targetSpread = spread;
+            TargetSpreadChanged?.Invoke(spread);
         }
 
         private void ShowSides(int left, int right, int front, int back)
